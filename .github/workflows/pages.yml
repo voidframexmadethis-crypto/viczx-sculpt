@@ -1,62 +1,64 @@
-name: Playground (GitHub Pages)
+name: Build VICZX Sculpt for Cloudflare
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "_site/**"
   workflow_dispatch:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: viczx-cloudflare-assets
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+
       - uses: Swatinem/rust-cache@v2
-      - name: Build WASM
+
+      - name: Build the WebAssembly engine
         run: |
           RUSTFLAGS="-C target-feature=+simd128" cargo build --locked --profile wasm-release --target wasm32-unknown-unknown -p viczx-sculpt-wasm
-      - name: Assemble site
+
+      - name: Assemble the Cloudflare static site
         run: |
+          set -eux
           mkdir -p _site
-          cp docs/playground/index.html _site/
+          cp docs/playground/index.html _site/index.html
           cp lib/edge.mjs _site/edge.mjs
           cp target/wasm32-unknown-unknown/wasm-release/viczx_sculpt_wasm.wasm _site/viczx-sculpt.wasm
-      - name: Publish the built site files to the deployment branch
+          test -s _site/index.html
+          test -s _site/edge.mjs
+          test -s _site/viczx-sculpt.wasm
+
+      - name: Build and include the retro PC demo
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add _site
-          if ! git diff --cached --quiet; then
-            git commit -m "Build and publish VICZX Sculpt deployment assets"
-            git push origin HEAD:main
-          fi
-      - name: Build the night-room demo from its script
-        run: |
+          set -eux
           cargo build --locked --release -p viczx-sculpt-cli
           mkdir -p _site/rooms/retro-pc
-          cp examples/retro_pc/index.html _site/rooms/retro-pc/
+          cp examples/retro_pc/index.html _site/rooms/retro-pc/index.html
           ./target/release/viczx-sculpt eval --strict --scene --out _site/rooms/retro-pc/retro_pc.glb examples/retro_pc/retro_pc.vzs
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
+          test -s _site/rooms/retro-pc/retro_pc.glb
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Commit generated assets for Cloudflare deployment
+        run: |
+          set -eux
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f _site
+          if ! git diff --cached --quiet; then
+            git commit -m "Build VICZX Sculpt Cloudflare deployment assets [skip ci]"
+            git push origin HEAD:main
+          fi
