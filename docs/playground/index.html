@@ -38,7 +38,7 @@ button{min-height:46px;padding:0 20px;border:0;border-radius:9px;font:650 14px u
 <section class="panel prompt-panel" aria-label="Model prompt">
 <label class="prompt-label" for="prompt">Describe your 3D model</label>
 <textarea id="prompt" autocomplete="off" spellcheck="true" placeholder="Describe the model you want to create in detail..."></textarea>
-<div class="prompt-footer"><button id="generate" type="button">Generate 3D</button><span id="status" role="status" aria-live="polite">Interactive 3D workspace ready.</span></div>
+<div class="prompt-footer"><button id="generate" type="button">Generate 3D</button><button id="import" type="button">Import mesh</button><button id="refine" type="button" hidden>Refine mesh</button><input id="mesh-file" type="file" accept=".glb,.gltf,.obj,.stl" hidden><span id="status" role="status" aria-live="polite">Interactive 3D workspace ready.</span></div>
 </section>
 <section class="panel preview-panel" aria-label="Interactive 3D viewport">
 <div class="preview-head"><span class="preview-title">3D Viewport</span><div class="preview-actions"><button id="reset" type="button">Reset view</button><button id="download" type="button" hidden>Export GLB</button></div></div>
@@ -59,7 +59,10 @@ const viewport=document.getElementById("viewport");
 const emptyEl=document.getElementById("empty");
 const downloadBtn=document.getElementById("download");
 const resetBtn=document.getElementById("reset");
-let enginePromise,renderer,scene,camera,controls,currentModel=null,currentGlb=null;
+const importBtn=document.getElementById("import");
+const refineBtn=document.getElementById("refine");
+const meshFile=document.getElementById("mesh-file");
+let enginePromise,renderer,scene,camera,controls,currentModel=null,currentGlb=null,activeSession=null,refineMode=false;
 
 function initViewport(){
   if(renderer)return;
@@ -93,30 +96,61 @@ function frameModel(root){
   controls.target.set(0,0,0);controls.minDistance=maxDim*.15;controls.maxDistance=maxDim*30;controls.update();
 }
 async function getEngine(){if(!enginePromise)enginePromise=loadViczxSculpt(fetch(new URL("./viczx-sculpt.wasm",import.meta.url)));return enginePromise}
-async function generate(){
- const prompt=promptEl.value.trim();if(!prompt){statusEl.textContent="Describe a model first.";promptEl.focus();return}
- generateBtn.disabled=true;statusEl.textContent="Creating your model…";
- try{
-  // This route is intentionally not faked: it requires a real natural-language model agent.
-  const response=await fetch("/api/agent/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
-  if(!response.ok){if(response.status===404||response.status===501)throw new Error("The AI modeling agent is not connected yet. The 3D viewport and export tools are ready.");throw new Error((await response.text())||"The modeling agent could not complete this request.")}
-  const result=await response.json();if(typeof result.code!=="string"||!result.code.trim())throw new Error("The modeling agent returned no model instructions.");
-  const engine=await getEngine(),session=engine.createSession();
-  try{
-   const observation=session.eval(result.code,{dialect:"pipe",strict:true});
-   const glb=session.exportSceneBytes("glb");
-   const parsed=await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.byteLength),"");
-   if(currentModel)scene.remove(currentModel);
-   currentModel=parsed.scene;scene.add(currentModel);frameModel(currentModel);
-   currentGlb=new Blob([glb],{type:"model/gltf-binary"});
-   downloadBtn.hidden=false;emptyEl.hidden=true;
-   statusEl.textContent=observation.warnings?.length?"Model loaded with geometry warnings.":"Model generated. Drag to orbit; pinch or scroll to zoom.";
-  }finally{session.free()}
- }catch(error){statusEl.textContent=error instanceof Error?error.message:String(error)}
- finally{generateBtn.disabled=false}
+async function showSessionModel(session){
+ const glb=session.exportSceneBytes("glb");
+ const parsed=await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.byteLength),"");
+ if(currentModel)scene.remove(currentModel);
+ currentModel=parsed.scene;scene.add(currentModel);frameModel(currentModel);
+ currentGlb=new Blob([glb],{type:"model/gltf-binary"});
+ downloadBtn.hidden=false;emptyEl.hidden=true;
 }
+async function generate(){
+ const text=promptEl.value.trim();if(!text){statusEl.textContent=refineMode?"Enter VICZX Pipe refinement instructions.":"Describe a model first.";promptEl.focus();return}
+ generateBtn.disabled=true;importBtn.disabled=true;statusEl.textContent=refineMode?"Applying mesh refinements…":"Creating your model…";
+ try{
+  if(refineMode){
+   if(!activeSession)throw new Error("Import a GLB, OBJ, or STL model before using refinement mode.");
+   activeSession.eval(text,{dialect:"pipe",strict:true});
+   await showSessionModel(activeSession);
+   statusEl.textContent="Refinement applied. Drag to orbit; pinch or scroll to zoom.";
+  }else{
+   const response=await fetch("/api/agent/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:text})});
+   if(!response.ok){if(response.status===404||response.status===501)throw new Error("The AI modeling agent is not connected yet. Import and refine an existing mesh while that engine is being built.");throw new Error((await response.text())||"The modeling agent could not complete this request.")}
+   const result=await response.json();if(typeof result.code!=="string"||!result.code.trim())throw new Error("The modeling agent returned no model instructions.");
+   if(activeSession){activeSession.free();activeSession=null}
+   const engine=await getEngine();activeSession=engine.createSession();
+   activeSession.eval(result.code,{dialect:"pipe",strict:true});
+   await showSessionModel(activeSession);
+   statusEl.textContent="Model generated. Drag to orbit; pinch or scroll to zoom.";
+  }
+ }catch(error){statusEl.textContent=error instanceof Error?error.message:String(error)}
+ finally{generateBtn.disabled=false;importBtn.disabled=false}
+}
+async function importMesh(file){
+ const ext=file.name.split(".").pop()?.toLowerCase();
+ if(!["glb","gltf","obj","stl"].includes(ext)){statusEl.textContent="Choose a GLB, GLTF, OBJ, or STL mesh.";return}
+ importBtn.disabled=true;generateBtn.disabled=true;statusEl.textContent="Importing mesh into VICZX…";
+ try{
+  if(activeSession){activeSession.free();activeSession=null}
+  const engine=await getEngine();activeSession=engine.createSession();
+  activeSession.insertAsset(file.name,new Uint8Array(await file.arrayBuffer()));
+  activeSession.eval("model = load("+JSON.stringify(file.name)+")",{dialect:"pipe",strict:true});
+  await showSessionModel(activeSession);
+  refineMode=true;refineBtn.hidden=false;refineBtn.textContent="Back to model prompt";
+  promptEl.value="model = model | bevel(all, 0.01)";
+  promptEl.placeholder="Write VICZX Pipe operations to refine the imported mesh…";
+  document.querySelector(".prompt-label").textContent="Refine imported mesh · VICZX Pipe";
+  generateBtn.textContent="Apply refinement";
+  statusEl.textContent="Mesh imported. You can refine its geometry and export the result as GLB.";
+ }catch(error){if(activeSession){activeSession.free();activeSession=null}statusEl.textContent=error instanceof Error?error.message:String(error)}
+ finally{importBtn.disabled=false;generateBtn.disabled=false}
+}
+
 initViewport();
 generateBtn.addEventListener("click",generate);
+importBtn.addEventListener("click",()=>meshFile.click());
+meshFile.addEventListener("change",()=>{const file=meshFile.files?.[0];if(file)importMesh(file);meshFile.value="";});
+refineBtn.addEventListener("click",()=>{refineMode=!refineMode;if(refineMode){refineBtn.textContent="Back to model prompt";document.querySelector(".prompt-label").textContent="Refine imported mesh · VICZX Pipe";promptEl.placeholder="Write VICZX Pipe operations to refine the imported mesh…";generateBtn.textContent="Apply refinement";}else{refineBtn.textContent="Refine mesh";document.querySelector(".prompt-label").textContent="Describe your 3D model";promptEl.placeholder="Describe the model you want to create in detail...";generateBtn.textContent="Generate 3D";}statusEl.textContent=refineMode?"Refinement mode uses the VICZX procedural modeling language.":"Model prompt mode selected.";});
 promptEl.addEventListener("keydown",event=>{if((event.metaKey||event.ctrlKey)&&event.key==="Enter"){event.preventDefault();generate()}});
 resetBtn.addEventListener("click",()=>{if(currentModel)frameModel(currentModel);else{camera.position.set(4,3,5);controls.target.set(0,0,0);controls.update()}});
 downloadBtn.addEventListener("click",()=>{if(!currentGlb)return;const url=URL.createObjectURL(currentGlb),a=document.createElement("a");a.href=url;a.download="viczx-sculpt-model.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
