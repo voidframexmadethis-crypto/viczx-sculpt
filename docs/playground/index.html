@@ -4,150 +4,122 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050505">
-<title>VICZX Sculpt — Text to 3D</title>
+<title>VICZX Sculpt Studio — Text to 3D</title>
 <style>
-  :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#050505; color:#f5f5f5; }
-  * { box-sizing:border-box; }
-  html, body { width:100%; min-height:100%; margin:0; background:#050505; }
-  body { min-height:100svh; padding:clamp(10px,2vw,24px); }
-  .app { width:min(1800px,100%); margin:0 auto; }
-  .brand { margin:0 0 14px; font-size:clamp(17px,2vw,22px); line-height:1.2; font-weight:650; letter-spacing:-.035em; }
-  .workspace { display:grid; grid-template-columns:minmax(0, 1.06fr) minmax(0, .94fr); gap:14px; min-height:calc(100svh - 76px); }
-  .panel { min-width:0; min-height:0; overflow:hidden; border:1px solid #242424; border-radius:15px; background:#0b0b0b; }
-  .prompt-panel { display:flex; flex-direction:column; padding:clamp(12px,1.7vw,22px); }
-  .prompt-label { display:block; margin:0 0 12px; color:#ededed; font-size:14px; font-weight:600; }
-  #prompt { display:block; width:100%; flex:1; min-height:340px; resize:none; border:0; outline:0; border-radius:10px; padding:17px; background:#111; color:#fff; font:500 16px/1.6 ui-sans-serif,system-ui,sans-serif; caret-color:#fff; }
-  #prompt::placeholder { color:#777; opacity:1; }
-  .prompt-footer { display:flex; align-items:center; gap:12px; padding-top:14px; }
-  #generate { min-height:50px; min-width:142px; padding:0 24px; border:0; border-radius:10px; background:#f3f3f3; color:#080808; font:650 15px ui-sans-serif,system-ui,sans-serif; cursor:pointer; }
-  #generate:disabled { opacity:.55; cursor:wait; }
-  #status { min-width:0; color:#aaa; font-size:13px; line-height:1.4; }
-  .preview-panel { display:flex; flex-direction:column; padding:12px; }
-  .preview-stage { position:relative; flex:1; min-height:340px; display:grid; place-items:center; overflow:hidden; border-radius:10px; background:#080808; }
-  #preview { display:block; width:100%; height:100%; min-height:340px; object-fit:contain; }
-  .preview-empty { position:absolute; inset:0; display:grid; place-items:center; padding:24px; color:#666; text-align:center; font-size:14px; pointer-events:none; }
-  .preview-empty[hidden] { display:none; }
-  @media (max-width:680px) {
-    body { padding:9px; }
-    .brand { margin:0 0 9px 2px; }
-    .workspace { grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr); gap:8px; min-height:calc(100svh - 54px); }
-    .prompt-panel { padding:9px; }
-    .preview-panel { padding:8px; }
-    #prompt { min-height:300px; padding:12px; font-size:14px; }
-    .prompt-footer { align-items:stretch; flex-direction:column; gap:8px; }
-    #generate { width:100%; min-width:0; min-height:46px; }
-    #status { font-size:11px; }
-    .preview-stage, #preview { min-height:300px; }
-  }
-  @media (max-width:380px) {
-    .workspace { gap:6px; }
-    .prompt-panel { padding:7px; }
-    .preview-panel { padding:6px; }
-    #prompt { padding:9px; font-size:13px; }
-  }
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#050505;color:#f5f5f5}
+*{box-sizing:border-box}html,body{width:100%;min-height:100%;margin:0;background:#050505}
+body{min-height:100svh;padding:clamp(9px,1.5vw,20px)}
+.app{width:min(1900px,100%);margin:0 auto}.brand{margin:0 0 12px;font-size:clamp(17px,2vw,22px);font-weight:650;letter-spacing:-.035em}
+.workspace{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:12px;min-height:calc(100svh - 62px)}
+.panel{min-width:0;min-height:0;overflow:hidden;border:1px solid #242424;border-radius:14px;background:#0b0b0b}
+.prompt-panel{display:flex;flex-direction:column;padding:clamp(11px,1.5vw,20px)}
+.prompt-label{display:block;margin:0 0 10px;color:#ededed;font-size:14px;font-weight:600}
+#prompt{display:block;width:100%;flex:1;min-height:340px;resize:none;border:0;outline:0;border-radius:10px;padding:16px;background:#111;color:#fff;font:500 16px/1.6 ui-sans-serif,system-ui,sans-serif;caret-color:#fff}
+#prompt::placeholder{color:#777;opacity:1}.prompt-footer{display:flex;align-items:center;gap:12px;padding-top:12px}
+button{min-height:46px;padding:0 20px;border:0;border-radius:9px;font:650 14px ui-sans-serif,system-ui,sans-serif;cursor:pointer}
+#generate{background:#f3f3f3;color:#080808}button:disabled{opacity:.5;cursor:wait}
+#status{min-width:0;color:#aaa;font-size:12px;line-height:1.4}
+.preview-panel{display:flex;flex-direction:column;padding:10px}
+.preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 2px 9px}
+.preview-title{font-size:13px;font-weight:600;color:#ddd}
+.preview-actions{display:flex;gap:7px}.preview-actions button{min-height:34px;padding:0 11px;background:#1a1a1a;color:#eee;font-size:12px}
+#viewport{position:relative;flex:1;min-height:340px;overflow:hidden;border-radius:9px;background:radial-gradient(ellipse at 50% 42%,#171717 0%,#090909 68%)}
+#viewport canvas{display:block;width:100%;height:100%;touch-action:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;padding:22px;color:#666;text-align:center;font-size:14px;pointer-events:none}
+.empty[hidden]{display:none}
+@media(max-width:680px){body{padding:8px}.brand{margin:0 0 8px 2px}.workspace{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:7px;min-height:calc(100svh - 48px)}.prompt-panel{padding:8px}.preview-panel{padding:7px}.prompt-label{font-size:12px}#prompt{min-height:300px;padding:10px;font-size:13px}.prompt-footer{align-items:stretch;flex-direction:column;gap:7px}#generate{width:100%;padding:0 8px;min-height:43px}#status{font-size:10px}.preview-head{align-items:flex-start;flex-direction:column;gap:6px}.preview-actions{width:100%}.preview-actions button{flex:1;padding:0 5px;font-size:10px}#viewport{min-height:300px}}
+@media(max-width:380px){.workspace{gap:5px}.prompt-panel{padding:6px}.preview-panel{padding:5px}#prompt{padding:8px;font-size:12px}}
 </style>
 </head>
 <body>
 <div class="app">
-  <h1 class="brand">VICZX Sculpt</h1>
-  <main class="workspace" aria-label="Text to 3D workspace">
-    <section class="panel prompt-panel" aria-label="Model prompt">
-      <label class="prompt-label" for="prompt">Describe your 3D model</label>
-      <textarea id="prompt" autocomplete="off" spellcheck="true" placeholder="Describe the model you want to create in detail..."></textarea>
-      <div class="prompt-footer">
-        <button id="generate" type="button">Generate 3D</button>
-        <span id="status" role="status" aria-live="polite"></span>
-      </div>
-    </section>
-    <section class="panel preview-panel" aria-label="3D model preview">
-      <div class="preview-stage">
-        <img id="preview" alt="Your generated 3D model preview will appear here">
-        <div class="preview-empty" id="empty">Your 3D model preview will appear here</div>
-      </div>
-    </section>
-  </main>
+<h1 class="brand">VICZX Sculpt Studio</h1>
+<main class="workspace" aria-label="3D modeling studio">
+<section class="panel prompt-panel" aria-label="Model prompt">
+<label class="prompt-label" for="prompt">Describe your 3D model</label>
+<textarea id="prompt" autocomplete="off" spellcheck="true" placeholder="Describe the model you want to create in detail..."></textarea>
+<div class="prompt-footer"><button id="generate" type="button">Generate 3D</button><span id="status" role="status" aria-live="polite">Interactive 3D workspace ready.</span></div>
+</section>
+<section class="panel preview-panel" aria-label="Interactive 3D viewport">
+<div class="preview-head"><span class="preview-title">3D Viewport</span><div class="preview-actions"><button id="reset" type="button">Reset view</button><button id="download" type="button" hidden>Export GLB</button></div></div>
+<div id="viewport"><div class="empty" id="empty">Your interactive 3D model will appear here</div></div>
+</section>
+</main>
 </div>
 <script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
 import { loadViczxSculpt } from "./edge.mjs";
 
-const promptEl = document.getElementById("prompt");
-const generateBtn = document.getElementById("generate");
-const statusEl = document.getElementById("status");
-const previewEl = document.getElementById("preview");
-const emptyEl = document.getElementById("empty");
+const promptEl=document.getElementById("prompt");
+const generateBtn=document.getElementById("generate");
+const statusEl=document.getElementById("status");
+const viewport=document.getElementById("viewport");
+const emptyEl=document.getElementById("empty");
+const downloadBtn=document.getElementById("download");
+const resetBtn=document.getElementById("reset");
+let enginePromise,renderer,scene,camera,controls,currentModel=null,currentGlb=null;
 
-let enginePromise;
-let previewUrl;
-
-function getEngine() {
-  if (!enginePromise) {
-    enginePromise = loadViczxSculpt(fetch(new URL("./viczx-sculpt.wasm", import.meta.url)));
-  }
-  return enginePromise;
+function initViewport(){
+  if(renderer)return;
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(42,1,.01,10000);
+  camera.position.set(4,3,5);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.15;
+  viewport.prepend(renderer.domElement);
+  controls=new OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;
+  controls.dampingFactor=.075;
+  controls.screenSpacePanning=true;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x353545,2.1));
+  const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(4,7,5);scene.add(key);
+  const rim=new THREE.DirectionalLight(0x9abaff,1.1);rim.position.set(-5,2,-4);scene.add(rim);
+  const grid=new THREE.GridHelper(10,20,0x333333,0x1c1c1c);grid.position.y=-.001;scene.add(grid);
+  const resize=()=>{const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};
+  new ResizeObserver(resize).observe(viewport);resize();
+  const animate=()=>{requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)};animate();
 }
-
-async function generate() {
-  const prompt = promptEl.value.trim();
-  if (!prompt) {
-    statusEl.textContent = "Describe a model first.";
-    promptEl.focus();
-    return;
-  }
-
-  generateBtn.disabled = true;
-  statusEl.textContent = "Creating your model…";
-  try {
-    // The prompt agent must return validated viczx-sculpt-Pipe source as { code: "..." }.
-    // The current repository contains the geometry engine, but does not yet ship this
-    // natural-language agent endpoint. Never substitute a primitive placeholder model.
-    const response = await fetch("/api/agent/generate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt })
-    });
-    if (!response.ok) {
-      if (response.status === 404 || response.status === 501) {
-        throw new Error("The text-to-3D agent is not connected yet.");
-      }
-      const detail = await response.text();
-      throw new Error(detail || "The modeling agent could not complete this request.");
-    }
-
-    const result = await response.json();
-    if (typeof result.code !== "string" || !result.code.trim()) {
-      throw new Error("The modeling agent returned no model instructions.");
-    }
-
-    const engine = await getEngine();
-    const session = engine.createSession();
-    try {
-      const observation = session.eval(result.code, { dialect: "pipe", strict: true });
-      const png = session.exportScenePngBytes(1024, "hero");
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = URL.createObjectURL(new Blob([png], { type: "image/png" }));
-      previewEl.src = previewUrl;
-      emptyEl.hidden = true;
-      statusEl.textContent = "Model generated.";
-      if (observation.warnings?.length) {
-        statusEl.textContent = "Model generated with geometry warnings.";
-      }
-    } finally {
-      session.free();
-    }
-  } catch (error) {
-    statusEl.textContent = error instanceof Error ? error.message : String(error);
-  } finally {
-    generateBtn.disabled = false;
-  }
+function frameModel(root){
+  const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+  root.position.sub(center);
+  const maxDim=Math.max(size.x,size.y,size.z,0.1),distance=maxDim*2.2;
+  camera.position.set(distance*.9,distance*.65,distance*1.15);
+  camera.near=Math.max(.001,maxDim/1000);camera.far=maxDim*100;camera.updateProjectionMatrix();
+  controls.target.set(0,0,0);controls.minDistance=maxDim*.15;controls.maxDistance=maxDim*30;controls.update();
 }
-
-generateBtn.addEventListener("click", generate);
-promptEl.addEventListener("keydown", (event) => {
-  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-    event.preventDefault();
-    generate();
-  }
-});
+async function getEngine(){if(!enginePromise)enginePromise=loadViczxSculpt(fetch(new URL("./viczx-sculpt.wasm",import.meta.url)));return enginePromise}
+async function generate(){
+ const prompt=promptEl.value.trim();if(!prompt){statusEl.textContent="Describe a model first.";promptEl.focus();return}
+ generateBtn.disabled=true;statusEl.textContent="Creating your model…";
+ try{
+  // This route is intentionally not faked: it requires a real natural-language model agent.
+  const response=await fetch("/api/agent/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
+  if(!response.ok){if(response.status===404||response.status===501)throw new Error("The AI modeling agent is not connected yet. The 3D viewport and export tools are ready.");throw new Error((await response.text())||"The modeling agent could not complete this request.")}
+  const result=await response.json();if(typeof result.code!=="string"||!result.code.trim())throw new Error("The modeling agent returned no model instructions.");
+  const engine=await getEngine(),session=engine.createSession();
+  try{
+   const observation=session.eval(result.code,{dialect:"pipe",strict:true});
+   const glb=session.exportSceneBytes("glb");
+   const parsed=await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset,glb.byteOffset+glb.byteLength),"");
+   if(currentModel)scene.remove(currentModel);
+   currentModel=parsed.scene;scene.add(currentModel);frameModel(currentModel);
+   currentGlb=new Blob([glb],{type:"model/gltf-binary"});
+   downloadBtn.hidden=false;emptyEl.hidden=true;
+   statusEl.textContent=observation.warnings?.length?"Model loaded with geometry warnings.":"Model generated. Drag to orbit; pinch or scroll to zoom.";
+  }finally{session.free()}
+ }catch(error){statusEl.textContent=error instanceof Error?error.message:String(error)}
+ finally{generateBtn.disabled=false}
+}
+initViewport();
+generateBtn.addEventListener("click",generate);
+promptEl.addEventListener("keydown",event=>{if((event.metaKey||event.ctrlKey)&&event.key==="Enter"){event.preventDefault();generate()}});
+resetBtn.addEventListener("click",()=>{if(currentModel)frameModel(currentModel);else{camera.position.set(4,3,5);controls.target.set(0,0,0);controls.update()}});
+downloadBtn.addEventListener("click",()=>{if(!currentGlb)return;const url=URL.createObjectURL(currentGlb),a=document.createElement("a");a.href=url;a.download="viczx-sculpt-model.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 </script>
 </body>
 </html>
