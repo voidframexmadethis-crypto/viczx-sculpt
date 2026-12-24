@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -32,6 +32,15 @@ jobs:
           cp docs/playground/index.html _site/
           cp lib/edge.mjs _site/edge.mjs
           cp target/wasm32-unknown-unknown/wasm-release/viczx_sculpt_wasm.wasm _site/viczx-sculpt.wasm
+      - name: Publish the built site files to the deployment branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _site
+          if ! git diff --cached --quiet; then
+            git commit -m "Build and publish VICZX Sculpt deployment assets"
+            git push origin HEAD:main
+          fi
       - name: Build the night-room demo from its script
         run: |
           cargo build --locked --release -p viczx-sculpt-cli
