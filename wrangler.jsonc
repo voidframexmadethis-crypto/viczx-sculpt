@@ -3,7 +3,7 @@
   "name": "viczx-sculpt",
   "compatibility_date": "2026-12-24",
   "build": {
-    "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable && export PATH=\\"$HOME/.cargo/bin:$PATH\\" && rustup target add wasm32-unknown-unknown && RUSTFLAGS=\\"-C target-feature=+simd128\\" cargo build --locked --profile wasm-release --target wasm32-unknown-unknown -p viczx-sculpt-wasm && mkdir -p _site && cp docs/playground/index.html _site/index.html && cp lib/edge.mjs _site/edge.mjs && cp target/wasm32-unknown-unknown/wasm-release/viczx_sculpt_wasm.wasm _site/viczx-sculpt.wasm"
+    "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable && export PATH=$HOME/.cargo/bin:$PATH && rustup target add wasm32-unknown-unknown && RUSTFLAGS='-C target-feature=+simd128' cargo build --locked --profile wasm-release --target wasm32-unknown-unknown -p viczx-sculpt-wasm && mkdir -p _site && cp docs/playground/index.html _site/index.html && cp lib/edge.mjs _site/edge.mjs && cp target/wasm32-unknown-unknown/wasm-release/viczx_sculpt_wasm.wasm _site/viczx-sculpt.wasm"
   },
   "assets": {
     "directory": "./_site",
