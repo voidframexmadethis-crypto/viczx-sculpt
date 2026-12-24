@@ -17,7 +17,7 @@ body{min-height:100svh;padding:clamp(9px,1.5vw,20px)}
 #prompt{display:block;width:100%;flex:1;min-height:340px;resize:none;border:0;outline:0;border-radius:10px;padding:16px;background:#111;color:#fff;font:500 16px/1.6 ui-sans-serif,system-ui,sans-serif;caret-color:#fff}
 #prompt::placeholder{color:#777;opacity:1}.prompt-footer{display:flex;align-items:center;gap:12px;padding-top:12px}
 button{min-height:46px;padding:0 20px;border:0;border-radius:9px;font:650 14px ui-sans-serif,system-ui,sans-serif;cursor:pointer}
-#generate{background:#f3f3f3;color:#080808}button:disabled{opacity:.5;cursor:wait}
+#generate{background:#f3f3f3;color:#080808}#import,#refine{background:#1b1b1b;color:#eee;border:1px solid #333}button:disabled{opacity:.5;cursor:wait}
 #status{min-width:0;color:#aaa;font-size:12px;line-height:1.4}
 .preview-panel{display:flex;flex-direction:column;padding:10px}
 .preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 2px 9px}
@@ -27,7 +27,7 @@ button{min-height:46px;padding:0 20px;border:0;border-radius:9px;font:650 14px u
 #viewport canvas{display:block;width:100%;height:100%;touch-action:none}
 .empty{position:absolute;inset:0;display:grid;place-items:center;padding:22px;color:#666;text-align:center;font-size:14px;pointer-events:none}
 .empty[hidden]{display:none}
-@media(max-width:680px){body{padding:8px}.brand{margin:0 0 8px 2px}.workspace{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:7px;min-height:calc(100svh - 48px)}.prompt-panel{padding:8px}.preview-panel{padding:7px}.prompt-label{font-size:12px}#prompt{min-height:300px;padding:10px;font-size:13px}.prompt-footer{align-items:stretch;flex-direction:column;gap:7px}#generate{width:100%;padding:0 8px;min-height:43px}#status{font-size:10px}.preview-head{align-items:flex-start;flex-direction:column;gap:6px}.preview-actions{width:100%}.preview-actions button{flex:1;padding:0 5px;font-size:10px}#viewport{min-height:300px}}
+@media(max-width:680px){body{padding:8px}.brand{margin:0 0 8px 2px}.workspace{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:7px;min-height:calc(100svh - 48px)}.prompt-panel{padding:8px}.preview-panel{padding:7px}.prompt-label{font-size:12px}#prompt{min-height:300px;padding:10px;font-size:13px}.prompt-footer{align-items:stretch;flex-direction:column;gap:7px}#generate,#import,#refine{width:100%;padding:0 8px;min-height:43px}#status{font-size:10px}.preview-head{align-items:flex-start;flex-direction:column;gap:6px}.preview-actions{width:100%}.preview-actions button{flex:1;padding:0 5px;font-size:10px}#viewport{min-height:300px}}
 @media(max-width:380px){.workspace{gap:5px}.prompt-panel{padding:6px}.preview-panel{padding:5px}#prompt{padding:8px;font-size:12px}}
 </style>
 </head>
@@ -38,7 +38,7 @@ button{min-height:46px;padding:0 20px;border:0;border-radius:9px;font:650 14px u
 <section class="panel prompt-panel" aria-label="Model prompt">
 <label class="prompt-label" for="prompt">Describe your 3D model</label>
 <textarea id="prompt" autocomplete="off" spellcheck="true" placeholder="Describe the model you want to create in detail..."></textarea>
-<div class="prompt-footer"><button id="generate" type="button">Generate 3D</button><button id="import" type="button">Import mesh</button><button id="refine" type="button" hidden>Refine mesh</button><input id="mesh-file" type="file" accept=".glb,.gltf,.obj,.stl" hidden><span id="status" role="status" aria-live="polite">Interactive 3D workspace ready.</span></div>
+<div class="prompt-footer"><button id="generate" type="button">Generate 3D</button><button id="import" type="button">Import mesh</button><button id="refine" type="button" hidden>Refine mesh</button><input id="mesh-file" type="file" accept=".glb,.obj,.stl" hidden><span id="status" role="status" aria-live="polite">Interactive 3D workspace ready.</span></div>
 </section>
 <section class="panel preview-panel" aria-label="Interactive 3D viewport">
 <div class="preview-head"><span class="preview-title">3D Viewport</span><div class="preview-actions"><button id="reset" type="button">Reset view</button><button id="download" type="button" hidden>Export GLB</button></div></div>
@@ -128,7 +128,7 @@ async function generate(){
 }
 async function importMesh(file){
  const ext=file.name.split(".").pop()?.toLowerCase();
- if(!["glb","gltf","obj","stl"].includes(ext)){statusEl.textContent="Choose a GLB, GLTF, OBJ, or STL mesh.";return}
+ if(!["glb","obj","stl"].includes(ext)){statusEl.textContent="Choose a GLB, OBJ, or STL mesh.";return}
  importBtn.disabled=true;generateBtn.disabled=true;statusEl.textContent="Importing mesh into VICZX…";
  try{
   if(activeSession){activeSession.free();activeSession=null}
